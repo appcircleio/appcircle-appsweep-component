@@ -14,3 +14,14 @@ Scan your Android app using AppSweep
 ## Output Variables
 
 - `AC_APPSWEEP_URL`: AppSweep upload URL. Direct link to the scan results on AppSweep website.
+
+## Running tests
+
+Unit tests use RSpec and the Ruby standard library only (no Gemfile or Bundler).
+
+```bash
+gem install rspec
+ruby test/test_main.rb
+```
+
+The run prints one line per test and a line coverage report for `main.rb` at the end. Tests never run Gradle, never use the network, and only write inside a temporary directory.

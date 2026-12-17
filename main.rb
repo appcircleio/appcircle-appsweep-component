@@ -3,8 +3,10 @@
 require 'English'
 require 'pathname'
 
-require 'dotenv'
-Dotenv.load
+begin
+  require 'dotenv'
+rescue LoadError
+end
 
 def get_env(key)
   ENV[key].nil? || ENV[key] == '' ? nil : ENV[key]
@@ -21,27 +23,32 @@ def getproject
   project_path.to_s
 end
 
-api_key = env_has_key('AC_APPSWEEP_API_KEY')
-android_module = env_has_key('AC_MODULE')
-ENV['APPSWEEP_API_KEY'] = api_key
-ac_project_path = getproject
-variant = env_has_key('AC_APPSWEEP_VARIANT')
-build_file = File.join(ac_project_path, android_module, 'build.gradle')
-raise "#{build_file} does not exist." unless File.exist?(build_file)
+if __FILE__ == $PROGRAM_NAME
+  Dotenv.load if defined?(Dotenv)
 
-gradlew_folder_path = if Pathname.new(ac_project_path.to_s).absolute?
-                        ac_project_path
-                      else
-                        File.expand_path(File.join(ac_repo_path, ac_project_path))
-                      end
+  api_key = env_has_key('AC_APPSWEEP_API_KEY')
+  android_module = env_has_key('AC_MODULE')
+  ENV['APPSWEEP_API_KEY'] = api_key
+  ac_project_path = getproject
+  variant = env_has_key('AC_APPSWEEP_VARIANT')
+  env_file_path = env_has_key('AC_ENV_FILE_PATH')
+  build_file = File.join(ac_project_path, android_module, 'build.gradle')
+  raise "#{build_file} does not exist." unless File.exist?(build_file)
 
-gradle_task = "uploadToAppSweep#{variant.capitalize}"
-command = "cd #{gradlew_folder_path} && chmod +x ./gradlew && ./gradlew clean #{gradle_task}"
-result = `#{command}`
-puts result
-matches = result.match(/Your scan results will be available at (\S+)/)
-if matches
-  File.open(ENV['AC_ENV_FILE_PATH'], 'a') do |f|
-    f.puts "AC_APPSWEEP_URL=#{matches[1]}"
+  gradlew_folder_path = if Pathname.new(ac_project_path.to_s).absolute?
+                          ac_project_path
+                        else
+                          File.expand_path(File.join(ac_repo_path, ac_project_path))
+                        end
+
+  gradle_task = "uploadToAppSweep#{variant.capitalize}"
+  command = "cd #{gradlew_folder_path} && chmod +x ./gradlew && ./gradlew clean #{gradle_task}"
+  result = `#{command}`
+  puts result
+  matches = result.match(/Your scan results will be available at (\S+)/)
+  if matches
+    File.open(env_file_path, 'a') do |f|
+      f.puts "AC_APPSWEEP_URL=#{matches[1]}"
+    end
   end
 end
